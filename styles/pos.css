@@ -1,0 +1,247 @@
+/* =====================================================================
+   MY JEANNY COFFEE - CART POS styles
+   ---------------------------------------------------------------------
+   Same colours as the website. Big buttons for quick tapping at the cart.
+   Sections: colours · top bar · drink buttons · bottom bar · pop-ups ·
+             choice buttons · price lines · order · paying · receipt · print
+   ===================================================================== */
+
+/* ---------- Colours (change them here) ---------- */
+:root {
+  --orange: #f15a24;
+  --orange-dark: #d94816;
+  --coffee: #4a2618;
+  --coffee-deep: #28150f;
+  --cream: #fff8ed;
+  --gold: #e7b45b;
+  --ink: #33251f;
+  --muted: #6d5b51;
+  --line: #eadccb;
+  --green: #2f7d4f;
+  --red: #b3261e;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--cream);
+  color: var(--ink);
+  min-height: 100vh;
+  padding-bottom: 96px;               /* room for the bottom bar */
+  -webkit-tap-highlight-color: transparent;
+}
+body.sheet-open { overflow: hidden; } /* stop the page scrolling behind a pop-up */
+button { font: inherit; color: inherit; cursor: pointer; }
+[hidden] { display: none !important; }
+
+
+/* ---------- Top bar ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 14px;
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.topbar__logo { height: 48px; width: auto; }
+.topbar__info { margin-left: auto; text-align: right; display: grid; gap: 3px; justify-items: end; }
+.server-chip {
+  border: 1px solid var(--line); background: var(--cream);
+  border-radius: 999px; padding: 6px 12px; font-size: 14px;
+}
+.server-chip strong { color: var(--orange-dark); }
+.today { font-size: 13px; color: var(--muted); font-weight: 600; }
+
+
+/* ---------- Drink buttons ---------- */
+.menu { padding: 14px; max-width: 760px; margin: 0 auto; }
+.menu__title { font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--orange-dark); margin: 4px 2px 10px; }
+.drink-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 560px) { .drink-grid { grid-template-columns: repeat(3, 1fr); } }
+.drink {
+  min-height: 92px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: white; border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgba(54,31,20,.06);
+  padding: 10px 6px;
+}
+.drink:active { transform: scale(.97); background: #fff1e4; border-color: var(--orange); }
+.drink__icon { font-size: 28px; line-height: 1; }
+.drink__name { font-size: 17px; font-weight: 700; color: var(--coffee); }
+
+
+/* ---------- Bottom bar: total + Pay ---------- */
+.paybar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+  display: flex; gap: 10px; align-items: stretch;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  background: var(--coffee-deep); color: white;
+}
+.paybar__order {
+  flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  background: none; border: 0; color: white; text-align: left;
+}
+.paybar__order span:first-child { font-size: 13px; opacity: .8; }
+.paybar__total { font-size: 28px; font-weight: 800; letter-spacing: .01em; }
+
+
+/* ---------- Buttons ---------- */
+.btn {
+  border: 0; border-radius: 999px;
+  padding: 14px 20px; min-height: 52px;
+  font-size: 17px; font-weight: 700;
+}
+.btn:disabled { opacity: .4; cursor: default; }
+.btn--block { width: 100%; margin-top: 10px; }
+.btn--pay { background: var(--orange); color: white; min-width: 120px; font-size: 20px; }
+.btn--primary { background: var(--orange); color: white; }
+.btn--primary:active, .btn--pay:active { background: var(--orange-dark); }
+.btn--ghost { background: white; border: 1.5px solid var(--line); color: var(--coffee); }
+.btn--card { background: var(--coffee); color: white; }
+.btn--cash { background: var(--green); color: white; }
+.icon-btn { background: var(--cream); border: 0; border-radius: 50%; width: 40px; height: 40px; font-size: 18px; }
+.link-btn { background: none; border: 0; color: var(--orange-dark); font-size: 14px; font-weight: 700; padding: 6px 0; }
+.link-btn--remove { color: var(--red); }
+
+
+/* ---------- Pop-ups (slide up from the bottom) ---------- */
+.sheet {
+  position: fixed; inset: 0; z-index: 10;
+  background: rgba(40,21,15,.55);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.sheet__panel {
+  width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto;
+  background: white;
+  border-radius: 20px 20px 0 0;
+  padding: 16px 16px calc(18px + env(safe-area-inset-bottom));
+  animation: slideUp .18s ease-out;
+}
+@keyframes slideUp { from { transform: translateY(30px); opacity: .6; } to { transform: none; opacity: 1; } }
+.sheet__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.sheet__head h3 { font-size: 22px; color: var(--coffee); }
+
+
+/* ---------- Choice buttons (size, milk, flavours) ---------- */
+.group { margin-top: 12px; }
+.group__label { font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
+.hint { font-weight: 600; letter-spacing: 0; text-transform: none; color: #a08c80; }
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px; }
+.choices--big { grid-template-columns: 1fr 1fr; margin-bottom: 14px; }
+.choice {
+  min-height: 52px; padding: 8px 6px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: var(--cream); border: 2px solid var(--line); border-radius: 12px;
+  font-size: 15px; font-weight: 700; color: var(--coffee); line-height: 1.15; text-align: center;
+}
+.choice small { font-size: 12px; font-weight: 600; color: var(--muted); }
+/* A picked choice: orange with a tick */
+.choice.is-on { background: var(--orange); border-color: var(--orange); color: white; }
+.choice.is-on small { color: rgba(255,255,255,.9); }
+.choice.is-on span::before { content: "✓ "; }
+
+
+/* ---------- Price lines: drink on top, each extra on its own line ---------- */
+.lines { margin-top: 16px; padding: 12px 14px; background: var(--cream); border-radius: 12px; }
+.line { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.line--main { font-weight: 700; font-size: 16px; color: var(--coffee); padding: 2px 0; }
+.line--extra { font-size: 15px; color: var(--muted); padding: 2px 0 2px 14px; }
+
+
+/* ---------- The order ---------- */
+.order-list { display: grid; gap: 10px; }
+.order-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.order-item__foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line);
+}
+.order-item__total { font-weight: 800; color: var(--coffee); }
+.grand {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin: 14px 0 6px; padding-top: 10px; border-top: 2px solid var(--coffee);
+  font-size: 26px; font-weight: 800; color: var(--coffee);
+}
+
+
+/* ---------- Paying ---------- */
+.pay-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.pay-row .btn { min-height: 64px; font-size: 19px; }
+.pay-note { margin: 12px 0 4px; font-size: 17px; line-height: 1.5; text-align: center; }
+.pay-note strong { font-size: 24px; color: var(--orange-dark); }
+.cash-label { display: block; margin: 12px 0 6px; font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.cash-input {
+  width: 100%; padding: 12px 14px; min-height: 54px;
+  font-size: 24px; font-weight: 700; color: var(--coffee);
+  border: 2px solid var(--line); border-radius: 12px; background: white;
+}
+.cash-input:focus { outline: none; border-color: var(--orange); }
+.quick-cash { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px; margin-top: 10px; }
+.change { margin-top: 12px; padding: 14px; border-radius: 12px; background: var(--cream); font-size: 20px; text-align: center; }
+.change strong { font-size: 28px; }
+.change--ok { background: #e6f4ea; color: var(--green); }
+.change--short { background: #fdecea; color: var(--red); }
+.other-row { display: flex; gap: 8px; }
+.other-row .cash-input { font-size: 18px; }
+
+
+/* ---------- Receipt ---------- */
+.receipt { padding: 4px 4px 8px; }
+.receipt__head { text-align: center; margin-bottom: 10px; }
+.receipt__head img { height: 64px; }
+.receipt__biz { font-size: 20px; font-weight: 800; color: var(--coffee); }
+.receipt__small { font-size: 13px; color: var(--muted); }
+.receipt__meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); padding: 8px 0; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); margin-bottom: 10px; }
+.receipt__gap { height: 8px; }
+.receipt__thanks { text-align: center; margin-top: 14px; line-height: 1.6; }
+
+
+/* ---------- Menu button and menu ---------- */
+.menu-btn {
+  width: 44px; height: 44px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--cream);
+  font-size: 22px; color: var(--coffee);
+}
+.menu-list .btn--block:first-child { margin-top: 4px; }
+
+
+/* ---------- End of day ---------- */
+.day-date { font-size: 15px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+.day-big {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 14px 16px; border-radius: 14px;
+  background: var(--coffee-deep); color: white;
+}
+.day-big span { font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); font-weight: 800; }
+.day-big strong { font-size: 34px; }
+.day-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.day-tile { background: var(--cream); border-radius: 12px; padding: 10px 8px; text-align: center; display: grid; gap: 2px; }
+.day-tile small { font-size: 12px; color: var(--muted); font-weight: 600; }
+.day-tile strong { font-size: 20px; color: var(--coffee); }
+.day-h { margin: 16px 0 6px; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--orange-dark); }
+.day-note { margin-top: 10px; font-size: 13px; color: var(--muted); text-align: center; }
+
+
+/* ---------- Pop-up message ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: 110px; z-index: 20;
+  transform: translate(-50%, 20px); opacity: 0;
+  background: var(--coffee-deep); color: white;
+  padding: 10px 18px; border-radius: 999px; font-weight: 700; font-size: 15px;
+  transition: .2s; pointer-events: none; white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+
+/* ---------- Printing: only the receipt prints ---------- */
+@media print {
+  body { background: white; padding: 0; }
+  body > *:not(#receiptSheet) { display: none !important; }
+  #receiptSheet { position: static; background: none; display: block; }
+  .sheet__panel { box-shadow: none; max-height: none; border-radius: 0; animation: none; max-width: 80mm; margin: 0 auto; }
+  .no-print { display: none !important; }
+}
+
+/* End of day: smaller text on the Spreadsheet / Email buttons so they fit on phones */
+#daySheet .pay-row .btn { font-size: 15px; min-height: 54px; padding: 10px 8px; white-space: nowrap; }
