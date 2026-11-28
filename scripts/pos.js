@@ -48,7 +48,7 @@ const SETTINGS = {
     { id: 'hazelnut', name: 'Hazelnut shot', price: 100 },
   ],
 
-  // Coffee options: each is its own button and can be added together.
+  // Extras: each is its own button and can be added together.
   // price: 0 = no charge, but it still shows on the order so the barista sees it.
   // coffeeOnly: true = hidden for drinks with no coffee (hot chocolate).
   // hotOnly: true = hidden for iced drinks.
@@ -56,12 +56,14 @@ const SETTINGS = {
     { id: 'extrashot', name: 'Extra shot', price: 200, coffeeOnly: true },
     { id: 'decaf',     name: 'Decaf',      price: 0,   coffeeOnly: true },
     { id: 'extrahot',  name: 'Extra hot',  price: 0, hotOnly: true },
+    { id: 'cream',     name: 'Cream',      price: 100 },                  // added v3: whipped cream +$1.00, any drink
   ],
 
   // Drinks on the menu. black: true = no milk by default (espresso etc.)
   // noCoffee: true = no coffee options (no extra shot or decaf)
   // sizes: [...] = this drink has its own sizes and prices instead of the usual three
   // iced: true = an iced drink (no "Extra hot" button)
+  // single: true = one size only, so the order shows just the drink name
   drinks: [
     { id: 'flatwhite',  name: 'Flat white',     icon: '☕' },
     { id: 'latte',      name: 'Latte',          icon: '🥛' },
@@ -76,6 +78,9 @@ const SETTINGS = {
     { id: 'espresso',   name: 'Espresso',       icon: '☕', black: true,
       sizes: [{ id: 'regular', name: 'Regular', price: 500 }] },   // double shot, regular only, $5.00
     { id: 'hotchoc',    name: 'Hot chocolate',  icon: '🍫', noCoffee: true },
+    { id: 'chai',       name: 'Chai latte',     icon: '🫖', noCoffee: true },   // added v3: same Regular / Large / Tall prices
+    { id: 'fluffy',     name: 'Fluffy',         icon: '🧸', noCoffee: true, single: true,   // added v3: frothed milk for kids
+      sizes: [{ id: 'fluffy', name: 'Fluffy', price: 200 }] },                 // $2.00
 
     // ---- ICED DRINKS: all $8.50. Copy a line to add a new iced drink. ----
     { id: 'icedcoffee',  name: 'Iced coffee',   icon: '🧊', iced: true,
@@ -153,7 +158,7 @@ function sizesFor(drink) {
 function drinkLines(d) {
   const drink = byId(SETTINGS.drinks, d.drinkId);
   const size  = byId(sizesFor(drink), d.sizeId);
-  const label = drink.iced ? drink.name : size.name + ' ' + drink.name.toLowerCase();   // iced drinks have one size, so just the name
+  const label = (drink.iced || drink.single) ? drink.name : size.name + ' ' + drink.name.toLowerCase();   // one-size drinks show just the name
   const lines = [{ label: label, price: size.price, main: true }];
 
   (d.optionIds || []).forEach(id => {
@@ -372,7 +377,9 @@ function openDaySales() {
 function drawToday() {
   const today = openDaySales();
   const total = today.reduce((sum, s) => sum + s.total, 0);
+  const cups  = today.reduce((sum, s) => sum + s.items.length, 0);   // one cup per drink
   $('todayStats').textContent = 'Today: ' + money(total) + ' · ' + today.length + (today.length === 1 ? ' sale' : ' sales');
+  $('todayCups').textContent  = '☕ ' + cups + (cups === 1 ? ' cup' : ' cups');
 }
 
 // --- POP-UP 4: who is serving ---
@@ -678,6 +685,78 @@ function closeDay() {
 }
 
 
+/* ═════════════════════════ 7. SALES HISTORY (added v3) ═════════════════════════
+   Every sale saved on this phone, grouped by day, newest first.
+   Shows which days and which weekdays are busiest.                */
+
+// "2026-11-28" for a sale, using this phone's own date
+function localDay(iso) {
+  const d = new Date(iso);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function openHistory() {
+  const sales = load(KEYS.sales, []);
+  const days = {};                                   // one entry per day
+  sales.forEach(s => {
+    const k = localDay(s.time);
+    if (!days[k]) days[k] = { key: k, sales: [], total: 0, cups: 0, card: 0, cash: 0 };
+    const d = days[k];
+    d.sales.push(s);
+    d.total += s.total;
+    d.cups  += s.items.length;
+    if (s.method === 'card') d.card += s.total; else d.cash += s.total;
+  });
+  const list = Object.values(days).sort((a, b) => b.key.localeCompare(a.key));   // newest first
+  const box = $('historyList');
+
+  if (!list.length) {
+    box.innerHTML = '<p class="day-note">No sales saved on this phone yet.</p>';
+    $('historyDownload').disabled = true;
+    openSheet('historySheet');
+    return;
+  }
+  $('historyDownload').disabled = false;
+
+  const best = list.reduce((a, b) => (b.total > a.total ? b : a));
+  const max = best.total || 1;
+  const nice = k => new Date(k + 'T12:00:00').toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short' });
+  const allTotal = list.reduce((sum, d) => sum + d.total, 0);
+  const allCups  = list.reduce((sum, d) => sum + d.cups, 0);
+
+  // Weekday averages (Sunday to Saturday)
+  const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const wk = names.map(n => ({ name: n, total: 0, days: 0 }));
+  list.forEach(d => { const w = new Date(d.key + 'T12:00:00').getDay(); wk[w].total += d.total; wk[w].days++; });
+  const traded = wk.filter(w => w.days);
+  const bestWk = traded.reduce((a, b) => (b.total / b.days > a.total / a.days ? b : a));
+
+  let html =
+    '<div class="day-tiles">' +
+      '<div class="day-tile"><small>Days traded</small><strong>' + list.length + '</strong></div>' +
+      '<div class="day-tile"><small>Total takings</small><strong>' + money(allTotal) + '</strong></div>' +
+      '<div class="day-tile"><small>Total cups</small><strong>' + allCups + '</strong></div>' +
+    '</div>' +
+    '<p class="hist-best">⭐ Busiest day: <strong>' + nice(best.key) + '</strong> · ' + money(best.total) + ' · ' + best.cups + ' cups</p>' +
+    '<h4 class="day-h">By day</h4>';
+
+  list.forEach(d => {
+    html +=
+      '<div class="hist-row' + (d === best ? ' hist-row--best' : '') + '">' +
+        '<div class="hist-top"><span class="hist-date">' + nice(d.key) + '</span><strong>' + money(d.total) + '</strong></div>' +
+        '<div class="hist-bar"><span style="width:' + Math.max(4, Math.round(d.total / max * 100)) + '%"></span></div>' +
+        '<div class="hist-meta">' + d.sales.length + (d.sales.length === 1 ? ' sale' : ' sales') + ' · ' + d.cups + ' cups · card ' + money(d.card) + ' · cash ' + money(d.cash) + '</div>' +
+      '</div>';
+  });
+
+  html += '<h4 class="day-h">Average by weekday</h4>' +
+    traded.map(w => '<div class="line line--extra' + (w === bestWk ? ' hist-wk--best' : '') + '"><span>' + w.name + ' (' + w.days + (w.days === 1 ? ' day' : ' days') + ')</span><span>' + money(Math.round(w.total / w.days)) + '</span></div>').join('');
+
+  box.innerHTML = html;
+  openSheet('historySheet');
+}
+
+
 /* ═════════════════════════ START-UP ═════════════════════════
    Connects every button to what it does, then draws the screen.  */
 
@@ -728,6 +807,8 @@ function start() {
   $('menuChangeServer').addEventListener('click', openServer);
   $('menuLogout').addEventListener('click', () => logOut(false));
   $('menuEndDay').addEventListener('click', openEndOfDay);
+  $('menuHistory').addEventListener('click', openHistory);
+  $('historyDownload').addEventListener('click', () => downloadCsv(load(KEYS.sales, [])));
   $('dayDownload').addEventListener('click', () => downloadCsv(openDaySales()));
   $('dayEmail').addEventListener('click', emailSummary);
   $('dayClose').addEventListener('click', closeDay);

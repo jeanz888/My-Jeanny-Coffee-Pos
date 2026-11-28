@@ -109,3 +109,15 @@ Sales are saved **on the phone** (in Chrome's storage), not online. They stay un
 
 - **Phase 2:** a settings screen for prices and iced drinks. (End of day and the spreadsheet are already in.)
 - **Phase 3:** event mode, which counts cups against the 100-cup event package.
+
+---
+
+## Sales history and cups (v3)
+
+- The top bar shows **Today's takings, sales and ☕ cups** since the day was last closed.
+- **☰ → Sales history** shows every day saved on this phone: takings, sales, cups, card and cash, the busiest day (⭐) and the average for each weekday. **Download all sales** saves everything as one spreadsheet.
+
+## Change log
+
+Every update and how it was tested is in [CHANGELOG.md](CHANGELOG.md).
+
