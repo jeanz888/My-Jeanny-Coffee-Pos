@@ -69,6 +69,12 @@
         <div class="choices" id="sizeChoices"></div>
       </div>
 
+      <!-- Tea type: only shows for Tea (added v4) -->
+      <div class="group" id="typeGroup" hidden>
+        <div class="group__label">Tea type <span class="hint">pick one</span></div>
+        <div class="choices" id="typeChoices"></div>
+      </div>
+
       <div class="group">
         <div class="group__label">Extras <span class="hint">add any</span></div>
         <div class="choices" id="optionChoices"></div>
@@ -198,7 +204,8 @@
     </div>
   </div>
 
-  <!-- ═════════ POP-UP 7: sales history, every day saved on this phone (added v3) ═════════ -->
+  <!-- ═════════ POP-UP 7: sales history, every day saved on this phone (added v3) ═════════
+       v4: tap a day to read it on screen, tap a sale to open its receipt again -->
   <div class="sheet" id="historySheet" hidden>
     <div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
       <div class="sheet__head">

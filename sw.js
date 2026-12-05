@@ -6,10 +6,10 @@
    no signal at the market.
 
    IMPORTANT: after you change any file, change the version number below
-   (for example from 'mjc-pos-v3' to 'mjc-pos-v4'). The phone then downloads the new files.
+   (for example from 'mjc-pos-v4' to 'mjc-pos-v5'). The phone then downloads the new files.
    ===================================================================== */
 
-const CACHE = 'mjc-pos-v3';
+const CACHE = 'mjc-pos-v4';
 
 // Every file the POS needs to work offline
 const FILES = [

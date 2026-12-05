@@ -34,7 +34,9 @@ const SETTINGS = {
   ],
 
   // Milk: the customer picks ONE. The first one is free and picked by default.
+  // price: 0 = no charge (shows "no charge" on the button and the order)
   milks: [
+    { id: 'trim',    name: 'Trim milk',    price: 0 },     // added v4: low-fat milk, no extra charge
     { id: 'oat',     name: 'Oat milk',     price: 100 },
     { id: 'coconut', name: 'Coconut milk', price: 100 },
     { id: 'soy',     name: 'Soy milk',     price: 100 },
@@ -57,6 +59,14 @@ const SETTINGS = {
     { id: 'decaf',     name: 'Decaf',      price: 0,   coffeeOnly: true },
     { id: 'extrahot',  name: 'Extra hot',  price: 0, hotOnly: true },
     { id: 'cream',     name: 'Cream',      price: 100 },                  // added v3: whipped cream +$1.00, any drink
+    { id: 'honey',     name: 'Honey',      price: 100 },                  // added v4: +$1.00, on coffees AND teas (any drink)
+  ],
+
+  // Tea types (added v4). The customer picks ONE when they tap Tea.
+  // To add a new tea, copy a line and change its id and name.
+  teaTypes: [
+    { id: 'englishbreakfast', name: 'English Breakfast' },
+    { id: 'lemonhoneyginger', name: 'Lemon, Honey & Ginger' },
   ],
 
   // Drinks on the menu. black: true = no milk by default (espresso etc.)
@@ -64,6 +74,7 @@ const SETTINGS = {
   // sizes: [...] = this drink has its own sizes and prices instead of the usual three
   // iced: true = an iced drink (no "Extra hot" button)
   // single: true = one size only, so the order shows just the drink name
+  // types: 'teaTypes' = the customer must pick one type from that list (e.g. which tea)
   drinks: [
     { id: 'flatwhite',  name: 'Flat white',     icon: '☕' },
     { id: 'latte',      name: 'Latte',          icon: '🥛' },
@@ -81,6 +92,9 @@ const SETTINGS = {
     { id: 'chai',       name: 'Chai latte',     icon: '🫖', noCoffee: true },   // added v3: same Regular / Large / Tall prices
     { id: 'fluffy',     name: 'Fluffy',         icon: '🧸', noCoffee: true, single: true,   // added v3: frothed milk for kids
       sizes: [{ id: 'fluffy', name: 'Fluffy', price: 200 }] },                 // $2.00
+    { id: 'tea',        name: 'Tea',            icon: '🍵', noCoffee: true, black: true, single: true,   // added v4
+      types: 'teaTypes',                                                        // must pick a tea type (list above)
+      sizes: [{ id: '400ml', name: '400ml', price: 500 }] },                   // one size, 400ml, $5.00
 
     // ---- ICED DRINKS: all $8.50. Copy a line to add a new iced drink. ----
     { id: 'icedcoffee',  name: 'Iced coffee',   icon: '🧊', iced: true,
@@ -153,12 +167,27 @@ function sizesFor(drink) {
   return drink.sizes || SETTINGS.sizes;
 }
 
+// The type list a drink uses (e.g. the teas), or null if it has none (added v4)
+function typesFor(drink) {
+  return drink.types ? SETTINGS[drink.types] : null;
+}
+
+// The drink's name including its type, e.g. "Tea – English Breakfast" (added v4)
+// Used on the order, the receipt, End of day and the spreadsheet.
+function drinkName(d) {
+  const drink = byId(SETTINGS.drinks, d.drinkId);
+  const types = typesFor(drink);
+  const type  = types && d.typeId ? byId(types, d.typeId) : null;
+  return type ? drink.name + ' – ' + type.name : drink.name;
+}
+
 // Lists every price line of one drink: the drink itself, then each extra.
 // This is what shows on screen, on the receipt and in the sales record.
 function drinkLines(d) {
   const drink = byId(SETTINGS.drinks, d.drinkId);
   const size  = byId(sizesFor(drink), d.sizeId);
-  const label = (drink.iced || drink.single) ? drink.name : size.name + ' ' + drink.name.toLowerCase();   // one-size drinks show just the name
+  let label = (drink.iced || drink.single) ? drinkName(d) : size.name + ' ' + drink.name.toLowerCase();   // one-size drinks show just the name
+  if (drink.types) label += ' (' + size.name + ')';                                                       // tea shows its cup size: "Tea – English Breakfast (400ml)"
   const lines = [{ label: label, price: size.price, main: true }];
 
   (d.optionIds || []).forEach(id => {
@@ -247,7 +276,10 @@ function drawMenu() {
 // --- POP-UP 1: build a drink ---
 function openBuilder(drinkId) {
   // Start with Regular size, standard (or no) milk and no flavours
-  draft = { drinkId: drinkId, sizeId: sizesFor(byId(SETTINGS.drinks, drinkId))[0].id, optionIds: [], milkId: null, flavourIds: [] };
+  const drink = byId(SETTINGS.drinks, drinkId);
+  const types = typesFor(drink);
+  draft = { drinkId: drinkId, sizeId: sizesFor(drink)[0].id, optionIds: [], milkId: null, flavourIds: [],
+            typeId: types ? types[0].id : null };   // tea: the first tea type is picked to start (added v4)
   drawBuilder();
   openSheet('builder');
 }
@@ -262,6 +294,17 @@ function drawBuilder() {
   sizesFor(drink).forEach(s => {
     sizes.appendChild(choiceButton(s.name, money(s.price), draft.sizeId === s.id, () => {
       draft.sizeId = s.id; drawBuilder();
+    }));
+  });
+
+  // Type: pick ONE (only drinks with types, e.g. Tea) - added v4
+  const types = typesFor(drink);
+  $('typeGroup').hidden = !types;
+  const typeBox = $('typeChoices');
+  typeBox.innerHTML = '';
+  (types || []).forEach(t => {
+    typeBox.appendChild(choiceButton(t.name, null, draft.typeId === t.id, () => {
+      draft.typeId = t.id; drawBuilder();
     }));
   });
 
@@ -283,7 +326,7 @@ function drawBuilder() {
     draft.milkId = null; drawBuilder();
   }));
   SETTINGS.milks.forEach(m => {
-    milks.appendChild(choiceButton(m.name, '+' + money(m.price), draft.milkId === m.id, () => {
+    milks.appendChild(choiceButton(m.name, m.price ? '+' + money(m.price) : 'no charge', draft.milkId === m.id, () => {
       draft.milkId = (draft.milkId === m.id) ? null : m.id; drawBuilder();
     }));
   });
@@ -417,6 +460,7 @@ function logOut(skipCheck) {
 /* ═════════════════════════ 5. PAYING ═════════════════════════ */
 
 let lastSale = null;
+let receiptFromHistory = false;   // true when an old receipt was opened from Sales history (v4)
 
 // Cash: work out the change as the amount is typed
 function updateChange() {
@@ -465,7 +509,7 @@ function completeSale(method) {
     time: new Date().toISOString(),
     server: server || 'Unknown',
     method: method,                              // 'card' or 'cash'
-    items: order.map(d => ({ drink: byId(SETTINGS.drinks, d.drinkId).name, lines: drinkLines(d), total: drinkTotal(d) })),
+    items: order.map(d => ({ drink: drinkName(d), lines: drinkLines(d), total: drinkTotal(d) })),   // drinkName includes the tea type (v4)
     total: total,
   };
   if (method === 'cash') {
@@ -478,6 +522,8 @@ function completeSale(method) {
   save(KEYS.sales, sales);
 
   lastSale = sale;
+  receiptFromHistory = false;
+  $('nextCustomer').textContent = 'Next customer';
   order = [];
   drawPaybar();
   drawToday();
@@ -685,9 +731,15 @@ function closeDay() {
 }
 
 
-/* ═════════════════════════ 7. SALES HISTORY (added v3) ═════════════════════════
+/* ═════════════════════════ 7. SALES HISTORY (added v3, read on screen v4) ═════════════════════════
    Every sale saved on this phone, grouped by day, newest first.
-   Shows which days and which weekdays are busiest.                */
+   Shows which days and which weekdays are busiest.
+   v4: tap a day to read it on screen (takings, drinks, extras, who served
+   and every sale). Tap a sale to open its receipt again (print or email).
+   No download needed to look back at a day.                                */
+
+// Which day the history pop-up is showing: null = the list of all days (v4)
+let historyDay = null;
 
 // "2026-11-28" for a sale, using this phone's own date
 function localDay(iso) {
@@ -696,6 +748,9 @@ function localDay(iso) {
 }
 
 function openHistory() {
+  historyDay = null;                                  // back to the list of all days (v4)
+  $('historyTitle').textContent = 'Sales history';
+  $('historyDownload').textContent = '⬇ Download all sales (spreadsheet)';
   const sales = load(KEYS.sales, []);
   const days = {};                                   // one entry per day
   sales.forEach(s => {
@@ -742,18 +797,86 @@ function openHistory() {
 
   list.forEach(d => {
     html +=
-      '<div class="hist-row' + (d === best ? ' hist-row--best' : '') + '">' +
+      '<button type="button" class="hist-row' + (d === best ? ' hist-row--best' : '') + '" data-day="' + d.key + '">' +   // v4: tap to open the day
         '<div class="hist-top"><span class="hist-date">' + nice(d.key) + '</span><strong>' + money(d.total) + '</strong></div>' +
         '<div class="hist-bar"><span style="width:' + Math.max(4, Math.round(d.total / max * 100)) + '%"></span></div>' +
         '<div class="hist-meta">' + d.sales.length + (d.sales.length === 1 ? ' sale' : ' sales') + ' · ' + d.cups + ' cups · card ' + money(d.card) + ' · cash ' + money(d.cash) + '</div>' +
-      '</div>';
+        '<div class="hist-open">View day ›</div>' +
+      '</button>';
   });
 
   html += '<h4 class="day-h">Average by weekday</h4>' +
     traded.map(w => '<div class="line line--extra' + (w === bestWk ? ' hist-wk--best' : '') + '"><span>' + w.name + ' (' + w.days + (w.days === 1 ? ' day' : ' days') + ')</span><span>' + money(Math.round(w.total / w.days)) + '</span></div>').join('');
 
   box.innerHTML = html;
+  box.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => openHistoryDay(b.dataset.day)));
+  box.scrollTop = 0;
   openSheet('historySheet');
+}
+
+// --- One day of the history, read on screen (added v4) ---
+// key = "2026-11-28". Shows the same totals as End of day, then every sale.
+function historyDaySales(key) {
+  return load(KEYS.sales, []).filter(s => localDay(s.time) === key);
+}
+
+function openHistoryDay(key) {
+  historyDay = key;
+  const sales = historyDaySales(key);
+  const sum = summarise(sales);
+  const row = (a, b) => '<div class="line line--extra"><span>' + a + '</span><span>' + b + '</span></div>';
+  const time = iso => new Date(iso).toLocaleTimeString('en-NZ', { hour: 'numeric', minute: '2-digit' });
+
+  $('historyTitle').textContent = new Date(key + 'T12:00:00').toLocaleDateString('en-NZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  $('historyDownload').textContent = '⬇ Download this day (spreadsheet)';
+  $('historyDownload').disabled = !sales.length;
+
+  let html =
+    '<button type="button" class="btn btn--ghost btn--block hist-back" id="historyBack">‹ All days</button>' +
+    '<div class="day-big"><span>Takings</span><strong>' + money(sum.total) + '</strong></div>' +
+    '<div class="day-tiles">' +
+      '<div class="day-tile"><small>Card (EFTPOS)</small><strong>' + money(sum.card) + '</strong><small>' + sum.cardCount + ' sales</small></div>' +
+      '<div class="day-tile"><small>Cash</small><strong>' + money(sum.cash) + '</strong><small>' + sum.cashCount + ' sales</small></div>' +
+      '<div class="day-tile"><small>Cups</small><strong>' + sum.cups + '</strong><small>' + sales.length + ' sales</small></div>' +
+    '</div>' +
+    row('Includes GST', money(sum.gst)) +
+    '<h4 class="day-h">Drinks</h4>' +
+    sorted(sum.drinks, v => v).map(([n, c]) => row(n, c + ' ×')).join('') +
+    '<h4 class="day-h">Extras</h4>' +
+    (Object.keys(sum.extras).length
+      ? sorted(sum.extras, v => v.count).map(([n, v]) => row(n + ' × ' + v.count, v.money ? money(v.money) : 'no charge')).join('')
+      : '<p class="day-note">No extras sold.</p>') +
+    '<h4 class="day-h">Served by</h4>' +
+    sorted(sum.servers, v => v).map(([n, v]) => row(n, money(v))).join('') +
+    '<h4 class="day-h">Every sale <span class="hint">tap one for its receipt</span></h4>';
+
+  // Newest sale at the top. Each one shows the time, payment, who served and the drinks.
+  sales.slice().reverse().forEach(s => {
+    html +=
+      '<button type="button" class="sale-row" data-sale="' + s.id + '">' +
+        '<div class="sale-row__top"><span>' + time(s.time) + ' · ' + (s.method === 'card' ? '💳 Card' : '💵 Cash') + '</span><strong>' + money(s.total) + '</strong></div>' +
+        '<div class="sale-row__items">' + s.items.map(it => {
+          const extras = it.lines.filter(l => !l.main).map(l => l.label.replace(/^\+\s*/, ''));
+          return it.lines[0].label + (extras.length ? ' <small>+ ' + extras.join(', ') + '</small>' : '');
+        }).join('<br>') + '</div>' +
+        '<div class="hist-meta">Sale ' + s.id + ' · served by ' + s.server + '</div>' +
+      '</button>';
+  });
+
+  const box = $('historyList');
+  box.innerHTML = html;
+  $('historyBack').addEventListener('click', openHistory);
+  box.querySelectorAll('[data-sale]').forEach(b => b.addEventListener('click', () => {
+    const sale = sales.find(x => x.id === b.dataset.sale);
+    if (!sale) return;
+    lastSale = sale;            // so Email on the receipt sends this sale
+    receiptFromHistory = true;
+    $('nextCustomer').textContent = '‹ Back to the day';
+    drawReceipt(sale);
+    openSheet('receiptSheet');
+  }));
+  openSheet('historySheet');                                     // also brings it back after an old receipt
+  $('historySheet').querySelector('.sheet__panel').scrollTop = 0;
 }
 
 
@@ -797,7 +920,8 @@ function start() {
   // Receipt
   $('printReceipt').addEventListener('click', () => window.print());
   $('emailReceipt').addEventListener('click', emailReceipt);
-  $('nextCustomer').addEventListener('click', closeSheets);
+  // After an old receipt from Sales history, go back to that day instead (v4)
+  $('nextCustomer').addEventListener('click', () => { if (receiptFromHistory) openHistoryDay(historyDay); else closeSheets(); });
 
   // Who is serving
   $('serverChip').addEventListener('click', openServer);
@@ -808,7 +932,8 @@ function start() {
   $('menuLogout').addEventListener('click', () => logOut(false));
   $('menuEndDay').addEventListener('click', openEndOfDay);
   $('menuHistory').addEventListener('click', openHistory);
-  $('historyDownload').addEventListener('click', () => downloadCsv(load(KEYS.sales, [])));
+  // Download: all sales on the list, or just the open day (v4)
+  $('historyDownload').addEventListener('click', () => downloadCsv(historyDay ? historyDaySales(historyDay) : load(KEYS.sales, [])));
   $('dayDownload').addEventListener('click', () => downloadCsv(openDaySales()));
   $('dayEmail').addEventListener('click', emailSummary);
   $('dayClose').addEventListener('click', closeDay);

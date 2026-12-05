@@ -5,6 +5,18 @@ Each update is listed newest first. Every update follows the same process:
 
 ---
 
+## v4 – 5 December 2026 (after the market on 29 November)
+
+| # | Change | Where in the code |
+|---|---|---|
+| 1 | **Trim milk** added to the milks, **no charge** (button and order show "no charge") | `scripts/pos.js` → SETTINGS → milks |
+| 1 | **Honey** extra added: +$1.00, on coffees **and** teas (any drink) | `scripts/pos.js` → SETTINGS → options |
+| 2 | **Tea** added: one size, 400ml, **$5.00**. A **Tea type** choice (pick one) shows only for Tea: English Breakfast or Lemon, Honey & Ginger. The order, receipt, End of day and spreadsheet show the type, e.g. "Tea – English Breakfast (400ml)" | `scripts/pos.js` → SETTINGS → teaTypes and drinks, `drinkName()`; `index.html` (`typeGroup`) |
+| 3 | **Sales history you can read on screen** (no download needed): tap any day to see its takings, card and cash, cups, GST, every drink, every extra, who served, and **every sale** with its time, payment and drinks. Tap a sale to open its **receipt again** (print or email), then "Back to the day". The download button downloads just that day, or all sales from the day list | `scripts/pos.js` (section 7: `openHistoryDay`), `index.html`, `styles/pos.css` (`.sale-row`) |
+| – | Offline version raised to `mjc-pos-v4` so phones download the update | `sw.js` |
+
+**Tested (phone size, 384 px):** Tea Lemon, Honey & Ginger + honey $6.00 · Large latte + trim + honey $7.90 · Tea English Breakfast $5.00 · 3-drink card sale $18.90 · cups counter 3 · history → day → sale → receipt → back to day → all days · End of day shows teas by type, Honey × 2 $2.00, Trim milk no charge · no script errors.
+
 ## v3 – 29 November 2026 (after the open home test on 28 November)
 
 | # | Change | Where in the code |

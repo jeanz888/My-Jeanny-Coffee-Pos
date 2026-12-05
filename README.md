@@ -93,7 +93,7 @@ Example: to make Large $7.20, change `price: 690` to `price: 720`.
 Long black, americano and espresso have their own size list (Regular only, `price: 500` = $5.00), written next to each of them in the drinks list.
 
 After any change:
-1. Open `sw.js` and change the version number to the next one (for example `mjc-pos-v2` → `mjc-pos-v3`). This makes the phone download the new version.
+1. Open `sw.js` and change the version number to the next one (for example `mjc-pos-v4` → `mjc-pos-v5`). This makes the phone download the new version.
 2. Upload the changed files to GitHub.
 3. On the phone, close the POS and open it again with internet.
 
@@ -116,6 +116,13 @@ Sales are saved **on the phone** (in Chrome's storage), not online. They stay un
 
 - The top bar shows **Today's takings, sales and ☕ cups** since the day was last closed.
 - **☰ → Sales history** shows every day saved on this phone: takings, sales, cups, card and cash, the busiest day (⭐) and the average for each weekday. **Download all sales** saves everything as one spreadsheet.
+
+## Tea, trim milk, honey and reading past days (v4)
+
+- **Tea** is $5.00, one size (400ml). Tap **Tea**, pick the **Tea type** (English Breakfast or Lemon, Honey & Ginger), add any extras, then **Add to order**.
+  To add a new tea, open `scripts/pos.js` and copy a line in `teaTypes` (in SETTINGS), then change its `id` and `name`.
+- **Trim milk** is in the milks with no charge. **Honey** (+$1.00) is in Extras on every drink, coffees and teas.
+- **☰ → Sales history → tap a day** to read that day on screen: takings, card and cash, cups, drinks, extras, who served and every sale. **Tap a sale** to open its receipt again to print or email it. **Download this day** saves just that day as a spreadsheet.
 
 ## Change log
 

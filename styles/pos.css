@@ -257,6 +257,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- Sales history (added v3) ---------- */
 .hist-best { margin: 4px 0 2px; padding: 10px 12px; border-radius: 12px; background: #fff1e4; font-size: 15px; color: var(--coffee); }
 .hist-row { padding: 10px 2px; border-bottom: 1px solid var(--line); }
+/* v4: days and sales are buttons you can tap */
+button.hist-row, .sale-row { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); font: inherit; color: inherit; cursor: pointer; }
+button.hist-row:active, .sale-row:active { background: var(--cream); }
+.hist-open { margin-top: 4px; font-size: 13px; font-weight: 800; color: var(--orange-dark); }
+.hist-back { margin-bottom: 10px; }
 .hist-row--best .hist-date::after { content: " ⭐"; }
 .hist-top { display: flex; justify-content: space-between; font-size: 16px; color: var(--coffee); }
 .hist-date { font-weight: 700; }
@@ -264,3 +269,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hist-bar span { display: block; height: 100%; background: var(--orange); border-radius: 999px; }
 .hist-meta { font-size: 13px; color: var(--muted); }
 .hist-wk--best { color: var(--orange-dark); font-weight: 800; }
+
+/* ---------- Sales history: one day, every sale (added v4) ---------- */
+.sale-row { padding: 10px 4px; }
+.sale-row__top { display: flex; justify-content: space-between; font-size: 15px; font-weight: 700; color: var(--coffee); }
+.sale-row__items { margin: 4px 0 2px; font-size: 15px; line-height: 1.35; color: var(--ink); }
+.sale-row__items small { font-size: 13px; color: var(--muted); }
